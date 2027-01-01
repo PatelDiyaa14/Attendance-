@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Attendance Diary — 2CE1 • 1C4</title>
+  <meta name="theme-color" content="#FFF8FA" />
+  <meta name="description" content="Private MBIT Sem 2 attendance tracker for Div 2CE1, Batch 1C4." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Attendance" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FFF8FA;
+      --bg-glow: #FBE4EC;
+      --card: #FFFFFF;
+      --card-soft: #FFF3F7;
+      --border: #F2DCE4;
+      --border-strong: #E7C3D1;
+      --ink: #3A212B;
+      --muted: #7C5C69;
+      --rose: #C94B76;
+      --rose-deep: #A93860;
+      --rose-soft: #FDEBF1;
+      --safe: #1F7A56;
+      --safe-bg: #E7F7F0;
+      --warn: #A66509;
+      --warn-bg: #FFF4DF;
+      --bad: #B42341;
+      --bad-bg: #FDECEF;
+      --theory-fg: #64408A;
+      --theory-bg: #F4EEF9;
+      --tut-fg: #285E80;
+      --tut-bg: #EAF4FA;
+      --lab-fg: #AD355F;
+      --lab-bg: #FDEBF1;
+      --shadow: 0 8px 24px rgba(185, 88, 122, 0.08);
+      --radius: 18px;
+      --radius-sm: 12px;
+      --nav-h: 68px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; }
+    body {
+      background: radial-gradient(circle at top right, var(--bg-glow) 0%, var(--bg) 42%, #FFFFFF 100%);
+      padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 18px);
+    }
+
+    .app-shell { max-width: 480px; margin: 0 auto; min-height: 100vh; position: relative; }
+
+    /* Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      background: rgba(255, 248, 250, 0.88);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(242, 220, 228, 0.7);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(145deg, #FFE6EE, #F8C9D9);
+      border: 1px solid var(--border-strong);
+      display: grid; place-items: center; flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(201, 75, 118, 0.14);
+    }
+    .brand h1 {
+      margin: 0; font-family: 'Fraunces', Georgia, serif;
+      font-size: 1.15rem; font-weight: 600; letter-spacing: -0.01em; color: var(--ink);
+    }
+    .brand p { margin: 1px 0 0; font-size: 0.72rem; color: var(--muted); font-weight: 500; }
+    .sync-dot {
+      font-size: 0.7rem; font-weight: 600; padding: 5px 9px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--card); color: var(--muted);
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .sync-dot::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #C8B4BC; }
+    .sync-dot.online::before { background: var(--safe); }
+    .sync-dot.error::before { background: var(--bad); }
+
+    main { padding: 14px 16px 8px; }
+
+    /* Cards & typography */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px;
+      box-shadow: var(--shadow); margin-bottom: 12px;
+    }
+    .card-soft { background: var(--card-soft); border: 1px solid var(--border); border-radius: var(--radius); padding: 13px; margin-bottom: 12px; }
+    .sec-title {
+      font-family: 'Fraunces', Georgia, serif; font-size: 1.02rem; font-weight: 600;
+      margin: 16px 2px 9px; color: var(--ink); display: flex; align-items: center; justify-content: space-between;
+    }
+    .sec-title small { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+    .muted { color: var(--muted); }
+    .tiny { font-size: 0.73rem; }
+    .sm { font-size: 0.82rem; }
+
+    /* Health summary (NO combined %) */
+    .health-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .health-box {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow);
+    }
+    .health-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; margin-bottom: 4px; }
+    .health-label.theory { color: var(--theory-fg); }
+    .health-label.lab { color: var(--lab-fg); }
+    .health-count { font-family: 'Fraunces', Georgia, serif; font-size: 1.35rem; font-weight: 600; color: var(--ink); }
+    .health-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+    /* Date stepper */
+    .stepper {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px; margin-bottom: 12px; box-shadow: var(--shadow);
+    }
+    .step-btn {
+      width: 36px; height: 36px; border-radius: 50%; border: none;
+      background: var(--rose-soft); color: var(--rose-deep); font-size: 1.15rem; font-weight: 700;
+      cursor: pointer; display: grid; place-items: center;
+    }
+    .step-center { text-align: center; flex: 1; cursor: pointer; }
+    .step-center strong { display: block; font-size: 0.92rem; color: var(--ink); }
+    .step-center span { font-size: 0.72rem; color: var(--muted); }
+
+    /* Badges & Pills */
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 0.68rem; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      letter-spacing: 0.01em;
+    }
+    .pill.theory { background: var(--theory-bg); color: var(--theory-fg); }
+    .pill.tut { background: var(--tut-bg); color: var(--tut-fg); }
+    .pill.lab { background: var(--lab-bg); color: var(--lab-fg); }
+    .pill.opt { background: #F4F0F2; color: var(--muted); }
+    .pill.safe { background: var(--safe-bg); color: var(--safe); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn); }
+    .pill.bad { background: var(--bad-bg); color: var(--bad); }
+    .pill.neutral { background: #F6EEF1; color: var(--muted); }
+
+    /* Slot Cards */
+    .slot-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .slot-title { font-size: 0.94rem; font-weight: 700; line-height: 1.3; margin: 5px 0 3px; color: var(--ink); }
+    .slot-meta { font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
+    .pct-chip {
+      text-align: right; flex-shrink: 0; padding: 5px 9px; border-radius: 12px;
+      background: var(--card-soft); border: 1px solid var(--border); min-width: 68px;
+    }
+    .pct-chip strong { display: block; font-size: 0.9rem; line-height: 1.1; }
+    .pct-chip span { font-size: 0.64rem; color: var(--muted); font-weight: 600; }
+    .pct-chip.safe { background: var(--safe-bg); border-color: #C7E8D9; color: var(--safe); }
+    .pct-chip.warn { background: var(--warn-bg); border-color: #F2D8A6; color: var(--warn); }
+    .pct-chip.bad { background: var(--bad-bg); border-color: #F5C3CE; color: var(--bad); }
+
+    .action-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 11px; }
+    .act-btn {
+      border: 1.5px solid var(--border); background: #FFFFFF; color: var(--ink);
+      border-radius: 12px; padding: 9px 6px; font-size: 0.79rem; font-weight: 700;
+      cursor: pointer; transition: all 0.14s ease; font-family: inherit;
+    }
+    .act-btn:active { transform: scale(0.97); }
+    .act-btn.active-P { background: var(--safe); border-color: var(--safe); color: #FFF; }
+    .act-btn.active-A { background: var(--bad); border-color: var(--bad); color: #FFF; }
+    .act-btn.active-C { background: #7D6B73; border-color: #7D6B73; color: #FFF; }
+
+    /* Buttons */
+    .btn {
+      border: 1px solid var(--border-strong); background: var(--card); color: var(--ink);
+      border-radius: 12px; padding: 9px 13px; font-size: 0.8rem; font-weight: 700;
+      cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--rose); border-color: var(--rose); color: #FFF; }
+    .btn-soft { background: var(--rose-soft); border-color: var(--border-strong); color: var(--rose-deep); }
+    .btn-danger { background: var(--bad-bg); border-color: #F1BAC7; color: var(--bad); }
+    .btn-full { width: 100%; }
+    .btn-sm { padding: 6px 10px; font-size: 0.74rem; border-radius: 10px; }
+
+    /* Banners */
+    .banner {
+      border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+      border: 1px solid var(--border-strong); background: linear-gradient(135deg, #FFF0F5, #FFFFFF);
+    }
+    .banner.holiday { background: linear-gradient(135deg, #FDEBF1, #FFF7FA); border-color: #EDBDCE; }
+    .banner.exam { background: linear-gradient(135deg, #FFF6E5, #FFFFFF); border-color: #F0D29C; }
+    .banner h3 { margin: 0 0 4px; font-family: 'Fraunces', Georgia, serif; font-size: 1rem; }
+    .banner p { margin: 0; font-size: 0.79rem; color: var(--muted); line-height: 1.4; }
+
+    /* Filters / Segmented */
+    .seg {
+      display: flex; gap: 6px; background: var(--card-soft); padding: 4px;
+      border-radius: 14px; border: 1px solid var(--border); margin-bottom: 12px;
+    }
+    .seg button {
+      flex: 1; border: none; background: transparent; color: var(--muted);
+      padding: 8px 6px; border-radius: 10px; font-size: 0.75rem; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+    }
+    .seg button.active { background: #FFF; color: var(--rose-deep); box-shadow: 0 2px 8px rgba(185, 88, 122, 0.12); }
+
+    /* Progress bar with target marker */
+    .bar-wrap { position: relative; height: 10px; background: #F5E6EC; border-radius: 999px; margin: 10px 0 8px; overflow: visible; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .bar-fill.safe { background: linear-gradient(90deg, #3DA67B, #1F7A56); }
+    .bar-fill.warn { background: linear-gradient(90deg, #E2A33E, #B7730D); }
+    .bar-fill.bad { background: linear-gradient(90deg, #E15B78, #B42341); }
+    .bar-fill.none { background: #E3CFD7; width: 0%; }
+    .bar-mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); border-radius: 2px; opacity: 0.7; }
+    .bar-mark::after {
+      content: attr(data-t); position: absolute; top: -15px; left: 50%; transform: translateX(-50%);
+      font-size: 0.6rem; font-weight: 700; color: var(--ink);
+    }
+
+    details.prior { margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 8px; }
+    details.prior summary { font-size: 0.74rem; font-weight: 700; color: var(--rose-deep); cursor: pointer; list-style: none; }
+    .prior-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px; align-items: end; }
+
+    /* Inputs */
+    label.fld { display: block; font-size: 0.72rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    input[type="text"], input[type="number"], input[type="email"], input[type="password"], textarea, select {
+      width: 100%; border: 1px solid var(--border-strong); border-radius: 10px;
+      padding: 8px 10px; font-size: 0.84rem; font-family: inherit; color: var(--ink);
+      background: #FFF; outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--rose); box-shadow: 0 0 0 3px rgba(201, 75, 118, 0.12); }
+
+    /* Calendar */
+    .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .cal-head strong { font-family: 'Fraunces', Georgia, serif; font-size: 1.05rem; }
+    .cal-dow, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .cal-dow span { text-align: center; font-size: 0.68rem; font-weight: 700; color: var(--muted); padding-bottom: 4px; }
+    .cal-cell {
+      aspect-ratio: 1 / 1.04; border-radius: 12px; border: 1px solid transparent;
+      background: #FFF; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 0.8rem; font-weight: 600; cursor: pointer; position: relative; padding: 2px;
+    }
+    .cal-cell.empty { background: transparent; cursor: default; }
+    .cal-cell.weekend { background: #F8F2F4; color: #9E838E; }
+    .cal-cell.holiday { background: #FDEBF1; color: var(--rose-deep); border-color: #EDBDCE; }
+    .cal-cell.exam { background: #FFF4DF; color: var(--warn); border-color: #F0D29C; }
+    .cal-cell.today { border-color: var(--rose); box-shadow: 0 0 0 1px var(--rose); }
+    .cal-cell.selected { background: var(--rose); color: #FFF !important; border-color: var(--rose); }
+    .cal-dots { display: flex; gap: 2px; margin-top: 2px; height: 5px; }
+    .dot { width: 4.5px; height: 4.5px; border-radius: 50%; }
+    .dot.ev { background: #B077C9; }
+    .dot.log { background: var(--safe); }
+    .cal-cell.selected .dot { background: #FFF; }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.69rem; color: var(--muted); margin-top: 10px; }
+    .legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; border: 1px solid var(--border-strong); }
+
+    /* Chat */
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip {
+      border: 1px solid var(--border-strong); background: var(--card); color: var(--rose-deep);
+      border-radius: 999px; padding: 6px 10px; font-size: 0.72rem; font-weight: 600; cursor: pointer; font-family: inherit;
+    }
+    .chat-box { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+    .msg { max-width: 96%; border-radius: 16px; padding: 11px 13px; font-size: 0.82rem; line-height: 1.45; }
+    .msg.user { align-self: flex-end; background: var(--rose); color: #FFF; border-bottom-right-radius: 4px; }
+    .msg.bot { align-self: flex-start; background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow); border-bottom-left-radius: 4px; width: 100%; }
+    .verdict-row {
+      border: 1px solid var(--border); border-radius: 12px; padding: 9px 10px; margin-top: 7px;
+      background: var(--card-soft);
+    }
+    .verdict-row.safe { background: var(--safe-bg); border-color: #C7E8D9; }
+    .verdict-row.warn { background: var(--warn-bg); border-color: #F2D8A6; }
+    .verdict-row.bad { background: var(--bad-bg); border-color: #F5C3CE; }
+    .chat-input { display: flex; gap: 8px; }
+
+    /* Toggle switch */
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #F6E9EE; }
+    .row-between:last-child { border-bottom: none; padding-bottom: 0; }
+    .switch { width: 42px; height: 24px; border-radius: 999px; background: #E3CFD7; border: none; position: relative; cursor: pointer; flex-shrink: 0; transition: 0.15s; }
+    .switch::after { content: ''; position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #FFF; top: 3px; left: 3px; transition: 0.15s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+    .switch.on { background: var(--rose); }
+    .switch.on::after { left: 21px; }
+
+    /* Code box */
+    pre.codebox {
+      background: #2C1921; color: #FDEEF4; padding: 10px; border-radius: 10px;
+      font-size: 0.67rem; overflow-x: auto; line-height: 1.45; margin: 8px 0;
+    }
+
+    /* Tables */
+    table.mini { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
+    table.mini th, table.mini td { border-bottom: 1px solid #F3E2E8; padding: 6px 4px; text-align: left; vertical-align: top; }
+    table.mini th { color: var(--muted); font-weight: 700; }
+
+    /* Bottom Navigation */
+    .nav {
+      position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; z-index: 30;
+      width: 100%; max-width: 480px;
+      height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
+    }
+    .nav button {
+      border: none; background: transparent; color: var(--muted);
+      border-radius: 14px; font-family: inherit; font-size: 0.67rem; font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      cursor: pointer; padding: 4px;
+    }
+    .nav button svg { width: 20px; height: 20px; stroke-width: 2; }
+    .nav button.active { background: var(--rose-soft); color: var(--rose-deep); }
+
+    /* PIN Lock Overlay */
+    .pin-overlay {
+      position: fixed; inset: 0; z-index: 100; background: var(--bg);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px;
+    }
+    .pin-overlay.hidden { display: none; }
+    .pin-dots { display: flex; gap: 12px; margin: 18px 0 22px; }
+    .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--rose); background: transparent; }
+    .pin-dot.filled { background: var(--rose); }
+    .keypad { display: grid; grid-template-columns: repeat(3, 68px); gap: 12px; }
+    .key {
+      width: 68px; height: 58px; border-radius: 16px; border: 1px solid var(--border-strong);
+      background: #FFF; font-size: 1.25rem; font-weight: 700; color: var(--ink);
+      cursor: pointer; box-shadow: var(--shadow); font-family: inherit;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; left: 50%; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px);
+      transform: translateX(-50%); background: #3A212B; color: #FFF;
+      padding: 9px 15px; border-radius: 999px; font-size: 0.77rem; font-weight: 600;
+      z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div id="pinOverlay" class="pin-overlay hidden">
+    <div class="brand-icon" style="width:52px;height:52px;border-radius:16px;margin-bottom:10px;">
+      <svg width="30" height="30" viewBox="0 0 64 64" fill="none">
+        <path d="M32 31C26 20 12 16 10 26C8 35 22 36 32 31Z" fill="#E36E95" stroke="#A93860" stroke-width="2.5"/>
+        <path d="M32 31C38 20 52 16 54 26C56 35 42 36 32 31Z" fill="#E36E95" stroke="#A93860" stroke-width="2.5"/>
+        <path d="M29 33L20 52L28 48L32 54" stroke="#A93860" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M35 33L44 52L36 48L32 54" stroke="#A93860" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="32" cy="31" r="6" fill="#FFD1E0" stroke="#A93860" stroke-width="2.5"/>
+      </svg>
+    </div>
+    <h2 style="font-family:'Fraunces',serif;margin:0 0 4px;">Unlock Attendance Diary</h2>
+    <p class="tiny muted" style="margin:0;">Enter your 4-digit PIN</p>
+    <div class="pin-dots" id="pinDots"></div>
+    <div class="keypad" id="keypad"></div>
+    <p id="pinError" class="tiny" style="color:var(--bad);min-height:18px;margin-top:12px;"></p>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 64 64" fill="none">
+            <path d="M32 31C26 20 12 16 10 26C8 35 22 36 32 31Z" fill="#E36E95" stroke="#A93860" stroke-width="3"/>
+            <path d="M32 31C38 20 52 16 54 26C56 35 42 36 32 31Z" fill="#E36E95" stroke="#A93860" stroke-width="3"/>
+            <path d="M29 34L21 51L28 47L32 52" stroke="#A93860" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M35 34L43 51L36 47L32 52" stroke="#A93860" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="32" cy="31" r="6" fill="#FFD1E0" stroke="#A93860" stroke-width="3"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Attendance Diary</h1>
+          <p>Div 2CE1 • Batch 1C4 • MBIT Sem 2</p>
+        </div>
+      </div>
+      <div class="sync-dot" id="syncBadge">Local</div>
+    </header>
+
+    <main id="view"></main>
+  </div>
+
+  <nav class="nav" id="bottomNav">
+    <button data-tab="home" class="active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+      Home
+    </button>
+    <button data-tab="subjects">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v16H6.5A2.5 2.5 0 004 21.5z"/><path d="M8 7h8M8 11h8"/></svg>
+      Subjects
+    </button>
+    <button data-tab="calendar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18"/></svg>
+      Calendar
+    </button>
+    <button data-tab="ask">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 5h16a1 1 0 011 1v10a1 1 0 01-1 1H9l-5 4V6a1 1 0 011-1z"/><path d="M8 10h8M8 13h5"/></svg>
+      Ask
+    </button>
+    <button data-tab="more">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+      More
+    </button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* ======================== CONSTANTS & OFFICIAL DATA ======================== */
+    const STORAGE_KEY = 'attendance_diary_2ce1_1c4_v1';
+    const FB_CONFIG_KEY = 'attendance_diary_fb_config_v1';
+    const TERM_REGULAR_END = '2027-04-24'; // Last Sat before Prac Exam week (teaching ends Fri 23 Apr)
+
+    const COMPONENTS = [
+      // 7 Theory & Tutorial (Combined A + B + C)
+      { id: 'lavc_th',  name: 'Linear Algebra, Vector Calculus and ODE', short: 'LAVC', code: '1ETC02001', kind: 'theory', group: 'theory', badge: 'Theory • A+B+C', perWeek: '3 lec/wk',  hrs: 1, kw: ['linear algebra','vector calculus','ode','lavc','calculus','math','maths'] },
+      { id: 'lavc_tut', name: 'Linear Algebra, Vector Calculus and ODE', short: 'LAVC Tutorial', code: '1ETC02001', kind: 'tutorial', group: 'theory', badge: 'Tutorial • T1/T2', perWeek: '1 tut/wk', hrs: 1, kw: ['linear algebra tutorial','lavc tutorial','tutorial','tut','linear algebra','lavc','math','maths'] },
+      { id: 'qms_th',   name: 'Quantum Mechanics and Semiconductors',    short: 'QMS',  code: '1ETC12011', kind: 'theory', group: 'theory', badge: 'Theory • A+B+C', perWeek: '3 lec/wk',  hrs: 1, kw: ['quantum mechanics','semiconductors','semiconductor','quantum','qms','physics'] },
+      { id: 'oop_th',   name: 'Object Oriented Programming with C++',    short: 'OOP',  code: '1ETC02004', kind: 'theory', group: 'theory', badge: 'Theory • A+B+C', perWeek: '3 lec/wk',  hrs: 1, kw: ['object oriented','programming with c++','oop','c++','cpp'] },
+      { id: 'bwd_th',   name: 'Basics of Web Designing',                 short: 'BWD',  code: '1CEP02001', kind: 'theory', group: 'theory', badge: 'Theory • A+B+C', perWeek: '3 lec/wk',  hrs: 1, kw: ['basics of web designing','web designing','web design','bwd','web'] },
+      { id: 'ai_th',    name: 'Artificial Intelligence for Everyone',    short: 'AI',   code: '1UCS12001', kind: 'theory', group: 'theory', badge: 'Theory • A+B+C', perWeek: '1 lec/wk',  hrs: 1, kw: ['artificial intelligence','ai'] },
+      { id: 'ic_th',    name: 'Indian Constitution',                     short: 'IC',   code: '1ETC12008', kind: 'theory', group: 'theory', badge: 'Theory • A+B+C', perWeek: '1 lec/wk',  hrs: 1, kw: ['indian constitution','constitution','ic'] },
+      // 5 Labs (Batch 1C4 only)
+      { id: 'qms_lab',  name: 'Quantum Mechanics and Semiconductors',    short: 'QMS Lab', code: '1ETC12011', kind: 'lab', group: 'lab', badge: 'Lab • Batch 1C4', perWeek: '1 lab/wk (2 hrs)',  hrs: 2, kw: ['quantum mechanics','semiconductors','semiconductor','quantum','qms','physics'] },
+      { id: 'oop_lab',  name: 'Object Oriented Programming with C++',    short: 'OOP Lab', code: '1ETC02004', kind: 'lab', group: 'lab', badge: 'Lab • Batch 1C4', perWeek: '1 lab/wk (2 hrs)',  hrs: 2, kw: ['object oriented','programming with c++','oop','c++','cpp'] },
+      { id: 'ev_lab',   name: 'Engineering Visualization',               short: 'EV Lab',  code: '1ETC12005', kind: 'lab', group: 'lab', badge: 'Lab • Batch 1C4', perWeek: '2 labs/wk (4 hrs)', hrs: 2, kw: ['engineering visualization','visualization','ev','drawing','ed'] },
+      { id: 'bwd_lab',  name: 'Basics of Web Designing',                 short: 'BWD Lab', code: '1CEP02001', kind: 'lab', group: 'lab', badge: 'Lab • Batch 1C4', perWeek: '1 lab/wk (2 hrs)',  hrs: 2, kw: ['basics of web designing','web designing','web design','bwd','web'] },
+      { id: 'ai_lab',   name: 'Artificial Intelligence for Everyone',    short: 'AI Lab',  code: '1UCS12001', kind: 'lab', group: 'lab', badge: 'Lab • Batch 1C4', perWeek: '1 lab/wk (2 hrs)',  hrs: 2, kw: ['artificial intelligence','ai'] },
+      // Optional Library hour
+      { id: 'library',  name: 'Library Hour (Optional)',                 short: 'Library', code: '—',         kind: 'optional', group: 'optional', badge: 'Optional • Div 2CE1', perWeek: '1 hr/wk', hrs: 1, kw: ['library'] }
+    ];
+    const COMP_MAP = Object.fromEntries(COMPONENTS.map(c => [c.id, c]));
+
+    const TIMETABLE = {
+      1: [
+        { id: 'oop_lab', time: '10:55 AM – 12:40 PM', room: 'B006-1', faculty: 'Dr. Rajdeepsinh Vaghela (RV)' },
+        { id: 'lavc_th', time: '1:25 PM – 2:15 PM',   room: 'B110',   faculty: 'Mr. Jeet Panchal (JP)' },
+        { id: 'oop_th',  time: '2:20 PM – 3:10 PM',   room: 'B110',   faculty: 'Dr. Maulika Patel (MSP)' },
+        { id: 'ev_lab',  time: '3:15 PM – 5:00 PM',   room: 'D003-1', faculty: 'Mr. Walsh Christian (WC)' }
+      ],
+      2: [
+        { id: 'oop_th',  time: '10:55 AM – 11:45 AM', room: 'B110', faculty: 'Ms. Shivani Jani (SDJ)' },
+        { id: 'bwd_th',  time: '11:50 AM – 12:40 PM', room: 'B110', faculty: 'Mr. Manav Patel (MBP)' },
+        { id: 'ai_th',   time: '2:20 PM – 3:10 PM',   room: 'B110', faculty: 'Ms. Sreeja P. (SRP)' },
+        { id: 'ev_lab',  time: '3:15 PM – 5:00 PM',   room: 'C102', faculty: 'Mr. Sagar Jani (SJ)' }
+      ],
+      3: [
+        { id: 'bwd_th',   time: '10:55 AM – 11:45 AM', room: 'B110',      faculty: 'Mr. Manav Patel (MBP)' },
+        { id: 'lavc_tut', time: '11:50 AM – 12:40 PM', room: 'DYNAMIC',   faculty: 'DYNAMIC' },
+        { id: 'qms_th',   time: '2:20 PM – 3:10 PM',   room: 'B110',      faculty: 'Dr. Bhavesh Pithadiya (BHP)' },
+        { id: 'ai_lab',   time: '3:15 PM – 5:00 PM',   room: 'B006-3(1)', faculty: 'Mr. Keyur Prajapati (KPP)' }
+      ],
+      4: [
+        { id: 'qms_th',  time: '10:55 AM – 11:45 AM', room: 'B110',    faculty: 'Dr. Bhavesh Pithadiya (BHP)' },
+        { id: 'lavc_th', time: '11:50 AM – 12:40 PM', room: 'B110',    faculty: 'Mr. Jeet Panchal (JP)' },
+        { id: 'library', time: '1:25 PM – 2:15 PM',   room: 'Library', faculty: 'Self-study / Library' },
+        { id: 'ic_th',   time: '2:20 PM – 3:10 PM',   room: 'B110',    faculty: 'Dr. Parvin Sodagar (PS)' },
+        { id: 'qms_lab', time: '3:15 PM – 5:00 PM',   room: 'D109',    faculty: 'Ms. Khushbu Patel (KP)' }
+      ],
+      5: [
+        { id: 'oop_th',  time: '10:55 AM – 11:45 AM', room: 'B110',   faculty: 'Dr. Maulika Patel (MSP)' },
+        { id: 'lavc_th', time: '11:50 AM – 12:40 PM', room: 'B110',   faculty: 'Mr. Jeet Panchal (JP)' },
+        { id: 'bwd_th',  time: '1:25 PM – 2:15 PM',   room: 'B110',   faculty: 'Mr. Manav Patel (MBP)' },
+        { id: 'qms_th',  time: '2:20 PM – 3:10 PM',   room: 'B110',   faculty: 'Dr. Bhavesh Pithadiya (BHP)' },
+        { id: 'bwd_lab', time: '3:15 PM – 5:00 PM',   room: 'B006-2', faculty: 'Mr. Manav Patel (MBP)' }
+      ]
+    };
+
+    const PRESET_HOLIDAYS = {
+      '2026-12-25': 'Christmas (MBIT Holiday)',
+      '2027-01-14': 'Makar Sankranti / Uttarayan (MBIT Holiday)',
+      '2027-01-26': 'Republic Day (MBIT Holiday)',
+      '2027-03-06': 'Mahashivratri (Saturday Holiday)',
+      '2027-03-22': 'Holi / Dhuleti (MBIT Holiday)'
+    };
+
+    const EXAM_RANGES = [
+      { start: '2027-02-15', end: '2027-02-20', label: 'Internal Exams' },
+      { start: '2027-04-26', end: '2027-04-30', label: 'Practical Exam / Termwork Evaluation' },
+      { start: '2027-05-01', end: '2027-05-01', label: 'Term End' },
+      { start: '2027-05-03', end: '2027-06-05', label: 'University Exams (Sem 2)' }
+    ];
+
+    const EVENTS = [
+      { date: '2026-12-28', title: 'Commencement of Semester 2/4/6/8 & HOD–Mentee Interaction' },
+      { date: '2026-12-29', title: "Report of HOD's Interaction to Principal" },
+      { date: '2026-12-31', title: 'TNP Cell: Higher Studies Abroad Session (3rd Year)' },
+      { date: '2027-01-01', title: 'Timetable Effective Date (Div 2CE1 • Batch 1C4)' },
+      { date: '2027-01-04', title: 'Mentoring Session 1 & Report Submission' },
+      { date: '2027-01-05', title: 'Sports Festival (Day 1)' },
+      { date: '2027-01-06', title: 'Sports Festival (Day 2)' },
+      { date: '2027-01-07', title: 'Sports Festival (Day 3)' },
+      { date: '2027-01-08', title: 'Sports Festival (Day 4)' },
+      { date: '2027-01-11', title: 'TNP Cell: Communication & Resume Building' },
+      { date: '2027-01-12', title: 'National Youth Day' },
+      { date: '2027-01-14', title: 'Makar Sankranti (Holiday)' },
+      { date: '2027-01-16', title: 'National Start-up Day' },
+      { date: '2027-01-25', title: "National Voters' Day — Pledge Taking" },
+      { date: '2027-01-26', title: 'Republic Day Celebration (Holiday)' },
+      { date: '2027-01-28', title: 'National Science Day (per MBIT calendar)' },
+      { date: '2027-01-29', title: "Parents' Meeting (Less Attendance / Slow Learners)" },
+      { date: '2027-02-01', title: 'Mentoring Session 2 & Report Submission' },
+      { date: '2027-02-03', title: 'Blood Donation Camp' },
+      { date: '2027-02-04', title: 'Student Attendance Reports Shared with Parents' },
+      { date: '2027-02-15', title: 'Internal Exams Begin' },
+      { date: '2027-02-22', title: 'TNP Cell: Margdarshanam 2027' },
+      { date: '2027-02-23', title: 'Internal Marks Entry on MIS' },
+      { date: '2027-02-26', title: 'CVMU Hackathon 5.0 (Day 1)' },
+      { date: '2027-02-27', title: 'CVMU Hackathon 5.0 (Day 2)' },
+      { date: '2027-03-02', title: "Parents' Letters for Internal Results & Attendance" },
+      { date: '2027-03-06', title: 'Mahashivratri (Saturday Holiday)' },
+      { date: '2027-03-08', title: "International Women's Day Celebration (WDC)" },
+      { date: '2027-03-19', title: 'TNP Cell: Aptitude Development (3rd Year)' },
+      { date: '2027-03-20', title: 'Online Parents Meeting (All Students)' },
+      { date: '2027-03-22', title: 'Holi / Dhuleti (Holiday)' },
+      { date: '2027-03-29', title: 'Mentoring Session 3 & Report Submission' },
+      { date: '2027-03-30', title: 'Annual Day and Alumni Meet' },
+      { date: '2027-04-14', title: 'World Creativity & Innovation Day' },
+      { date: '2027-04-26', title: 'Practical Exam / Termwork Evaluation & World IP Day' },
+      { date: '2027-05-01', title: 'Term End (Summer Vacation: May 3 – Jun 13, 2027)' },
+      { date: '2027-05-03', title: 'University Exams Begin' },
+      { date: '2027-05-11', title: 'National Technology Day' }
+    ];
+
+    const FACULTY_DIR = [
+      ['JP', 'Mr. Jeet Panchal', 'Linear Algebra, Vector Calculus and ODE (Theory & T1)'],
+      ['SPP', 'Dr. Shreekant Pathak', 'Linear Algebra, Vector Calculus and ODE (T2 Tutorial)'],
+      ['BHP', 'Dr. Bhavesh Pithadiya', 'Quantum Mechanics and Semiconductors (Theory)'],
+      ['KP', 'Ms. Khushbu Patel', 'Quantum Mechanics and Semiconductors (Lab • 1C4)'],
+      ['MSP', 'Dr. Maulika Patel', 'Object Oriented Programming with C++ (Mon/Fri Theory)'],
+      ['SDJ', 'Ms. Shivani Jani', 'Object Oriented Programming with C++ (Tue Theory)'],
+      ['RV', 'Dr. Rajdeepsinh Vaghela', 'Object Oriented Programming with C++ (Lab • 1C4)'],
+      ['WC', 'Mr. Walsh Christian', 'Engineering Visualization (Mon Lab • 1C4)'],
+      ['SJ', 'Mr. Sagar Jani', 'Engineering Visualization (Tue Lab • 1C4)'],
+      ['MBP', 'Mr. Manav Patel', 'Basics of Web Designing (Theory & Lab • 1C4)'],
+      ['SRP', 'Ms. Sreeja P.', 'Artificial Intelligence for Everyone (Theory)'],
+      ['KPP', 'Mr. Keyur Prajapati', 'Artificial Intelligence for Everyone (Lab • 1C4)'],
+      ['PS', 'Dr. Parvin Sodagar', 'Indian Constitution (Theory)']
+    ];
+
+    /* ======================== HELPERS ======================== */
+    const pad = n => String(n).padStart(2, '0');
+    function toISO(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+    function parseISO(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12, 0, 0); }
+    function addDays(s, n) { const d = parseISO(s); d.setDate(d.getDate() + n); return toISO(d); }
+    function todayISO() { return toISO(new Date()); }
+    function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+    function fmtLong(s) { return parseISO(s).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); }
+    function fmtShort(s) { return parseISO(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); }
+    function weekdayName(s) { return parseISO(s).toLocaleDateString('en-IN', { weekday: 'long' }); }
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.add('show');
+      clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    async function sha256(str) {
+      if (window.crypto && crypto.subtle) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+        return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return 'fb_' + (h >>> 0).toString(16);
+    }
+
+    /* ======================== STATE ======================== */
+    function defaultState() {
+      return {
+        logs: {},           // { '2027-01-01': { oop_th: 'P', ... } }
+        customHolidays: {}, // { '2027-01-20': 'College Holiday' }
+        prior: {},          // { oop_th: { present: 0, total: 0 } }
+        settings: {
+          target: 75,
+          tutGroup: 'T1',
+          startDate: '2027-01-01',
+          excludeExams: true,
+          includeLibrary: false,
+          pinHash: ''
+        },
+        updatedAt: Date.now()
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const p = JSON.parse(raw);
+        return {
+          ...defaultState(),
+          ...p,
+          settings: { ...defaultState().settings, ...(p.settings || {}) },
+          logs: p.logs || {},
+          customHolidays: p.customHolidays || {},
+          prior: p.prior || {}
+        };
+      } catch { return defaultState(); }
+    }
+
+    let state = loadState();
+    let ui = {
+      tab: 'home',
+      date: todayISO(),
+      subjFilter: 'all',
+      calMonth: todayISO().slice(0, 7) < '2026-12' ? '2026-12' : (todayISO().slice(0, 7) > '2027-05' ? '2027-05' : todayISO().slice(0, 7)),
+      calSelected: todayISO(),
+      chat: [
+        { role: 'bot', html: 'Ask me about <strong>today</strong>, <strong>tomorrow</strong>, a weekday (like <em>Monday</em>), <strong>next week</strong>, or a specific subject/lab. I always calculate each Theory, Tutorial, and Batch 1C4 Lab <strong>separately</strong> — never combined.' }
+      ],
+      fbUser: null,
+      fbStatus: 'Local',
+      fbError: ''
+    };
+
+    function saveState(pushCloud = true) {
+      state.updatedAt = Date.now();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (pushCloud) scheduleCloudPush();
+    }
+
+    /* ======================== CALENDAR & STATS ENGINE ======================== */
+    function getExamLabel(dateISO) {
+      for (const r of EXAM_RANGES) if (dateISO >= r.start && dateISO <= r.end) return r.label;
+      return null;
+    }
+    function getDayInfo(dateISO) {
+      const dow = parseISO(dateISO).getDay();
+      if (dow === 0 || dow === 6) return { off: true, type: 'weekend', label: dow === 0 ? 'Sunday Holiday' : 'Saturday Holiday' };
+      if (PRESET_HOLIDAYS[dateISO]) return { off: true, type: 'holiday', label: PRESET_HOLIDAYS[dateISO] };
+      if (state.customHolidays[dateISO]) return { off: true, type: 'custom', label: state.customHolidays[dateISO] };
+      const exam = getExamLabel(dateISO);
+      if (exam) return { off: state.settings.excludeExams, type: 'exam', label: exam };
+      return { off: false, type: 'regular', label: '' };
+    }
+    function getSlotsForDate(dateISO) {
+      const dow = parseISO(dateISO).getDay();
+      const base = TIMETABLE[dow] || [];
+      return base
+        .filter(s => s.id !== 'library' || state.settings.includeLibrary)
+        .map(s => {
+          if (s.id === 'lavc_tut') {
+            return state.settings.tutGroup === 'T2'
+              ? { ...s, room: 'B113', faculty: 'Dr. Shreekant Pathak (SPP) • T2' }
+              : { ...s, room: 'B110', faculty: 'Mr. Jeet Panchal (JP) • T1' };
+          }
+          return s;
+        });
+    }
+    function activeComponents() {
+      return COMPONENTS.filter(c => c.id !== 'library' || state.settings.includeLibrary);
+    }
+
+    function calcStats(compId) {
+      const T = state.settings.target / 100;
+      const prior = state.prior[compId] || { present: 0, total: 0 };
+      let present = Number(prior.present) || 0;
+      let held = Number(prior.total) || 0;
+      let absent = Math.max(0, held - present);
+
+      for (const [d, dayLogs] of Object.entries(state.logs)) {
+        const info = getDayInfo(d);
+        if (info.type === 'weekend' || info.type === 'holiday' || info.type === 'custom') continue;
+        const st = dayLogs[compId];
+        if (st === 'P') { present++; held++; }
+        else if (st === 'A') { absent++; held++; }
+      }
+
+      const pct = held > 0 ? (present / held) * 100 : null;
+      const safeNow = (held > 0 && T > 0) ? Math.max(0, Math.floor((present / T) - held + 1e-9)) : 0;
+      let recover = 0;
+      if (held > 0 && (present / held) < T - 1e-9) {
+        recover = T >= 0.9999 ? Infinity : Math.max(0, Math.ceil(((T * held) - present) / (1 - T) - 1e-9));
+      }
+
+      let status = 'none';
+      if (held > 0) {
+        if (pct + 1e-9 >= state.settings.target) status = safeNow === 0 ? 'warn' : 'safe';
+        else status = 'bad';
+      }
+
+      // Remaining regular classes from max(today, startDate) through TERM_REGULAR_END
+      const tdy = todayISO();
+      let cur = tdy > state.settings.startDate ? tdy : state.settings.startDate;
+      let remaining = 0;
+      if (cur <= TERM_REGULAR_END) {
+        while (cur <= TERM_REGULAR_END) {
+          const info = getDayInfo(cur);
+          if (!info.off) {
+            const hasSlot = getSlotsForDate(cur).some(s => s.id === compId);
+            const alreadyLogged = state.logs[cur] && ['P', 'A', 'C'].includes(state.logs[cur][compId]);
+            if (hasSlot && !alreadyLogged) remaining++;
+          }
+          cur = addDays(cur, 1);
+        }
+      }
+      const totalProj = held + remaining;
+      const maxPresent = present + remaining;
+      const unreachable = totalProj > 0 && maxPresent < T * totalProj - 1e-9;
+      const semSafeSkips = totalProj > 0 ? Math.max(0, Math.floor(maxPresent - T * totalProj + 1e-9)) : 0;
+
+      return { present, absent, held, pct, status, safeNow, recover, remaining, semSafeSkips, unreachable };
+    }
+
+    function groupHealth(group) {
+      const list = activeComponents().filter(c => c.group === group);
+      let safe = 0, tracked = 0, risk = 0;
+      for (const c of list) {
+        const s = calcStats(c.id);
+        if (s.held > 0) { tracked++; if (s.pct + 1e-9 >= state.settings.target) safe++; else risk++; }
+      }
+      return { total: list.length, safe, tracked, risk };
+    }
+
+    function nextMilestone() {
+      const tdy = todayISO();
+      return EVENTS.find(e => e.date >= tdy) || null;
+    }
+
+    /* ======================== MUTATIONS ======================== */
+    function setAttendance(dateISO, compId, val) {
+      state.logs[dateISO] = state.logs[dateISO] || {};
+      if (state.logs[dateISO][compId] === val) delete state.logs[dateISO][compId];
+      else state.logs[dateISO][compId] = val;
+      if (!Object.keys(state.logs[dateISO]).length) delete state.logs[dateISO];
+      saveState(); render();
+    }
+    function toggleCustomHoliday(dateISO) {
+      if (state.customHolidays[dateISO]) {
+        delete state.customHolidays[dateISO];
+        toast('Removed college holiday');
+      } else {
+        state.customHolidays[dateISO] = 'College Holiday (Marked by you)';
+        toast('Marked as College Holiday');
+      }
+      saveState(); render();
+    }
+    function markAllPresent(dateISO) {
+      const info = getDayInfo(dateISO);
+      if (info.off) return;
+      state.logs[dateISO] = state.logs[dateISO] || {};
+      getSlotsForDate(dateISO).forEach(s => { state.logs[dateISO][s.id] = 'P'; });
+      saveState(); toast('Marked all classes Present'); render();
+    }
+
+    /* ======================== VIEWS ======================== */
+    function badgeClassForComp(c) {
+      return c.kind === 'lab' ? 'lab' : (c.kind === 'tutorial' ? 'tut' : (c.kind === 'optional' ? 'opt' : 'theory'));
+    }
+
+    function renderHome() {
+      const d = ui.date;
+      const info = getDayInfo(d);
+      const tdy = todayISO();
+      const th = groupHealth('theory');
+      const lb = groupHealth('lab');
+      const mile = nextMilestone();
+      const slots = getSlotsForDate(d);
+      const dow = parseISO(d).getDay();
+      const isWeekday = dow >= 1 && dow <= 5;
+      const isPresetHol = !!PRESET_HOLIDAYS[d];
+      const isCustomHol = !!state.customHolidays[d];
+
+      let html = `
+        <div class="health-grid">
+          <div class="health-box">
+            <div class="health-label theory">Theory & Tutorial</div>
+            <div class="health-count">${th.tracked ? `${th.safe} / ${th.total}` : `0 / ${th.total}`}</div>
+            <div class="health-sub">${th.tracked ? (th.risk ? `${th.risk} below ${state.settings.target}%` : `All tracked ≥ ${state.settings.target}%`) : 'No classes logged yet'}</div>
+          </div>
+          <div class="health-box">
+            <div class="health-label lab">Labs • Batch 1C4</div>
+            <div class="health-count">${lb.tracked ? `${lb.safe} / ${lb.total}` : `0 / ${lb.total}`}</div>
+            <div class="health-sub">${lb.tracked ? (lb.risk ? `${lb.risk} below ${state.settings.target}%` : `All tracked ≥ ${state.settings.target}%`) : 'No labs logged yet'}</div>
+          </div>
+        </div>
+      `;
+
+      if (mile) {
+        html += `<div class="card-soft" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 13px;">
+          <div>
+            <div class="tiny" style="font-weight:700;color:var(--rose-deep);text-transform:uppercase;letter-spacing:.03em;">Upcoming • ${fmtShort(mile.date)}</div>
+            <div class="sm" style="font-weight:600;margin-top:2px;">${esc(mile.title)}</div>
+          </div>
+          <button class="btn btn-sm btn-soft" onclick="goTab('calendar')">View</button>
+        </div>`;
+      }
+
+      html += `
+        <div class="stepper">
+          <button class="step-btn" onclick="shiftDate(-1)" aria-label="Previous day">‹</button>
+          <div class="step-center" onclick="ui.date=todayISO();render();">
+            <strong>${fmtLong(d)}</strong>
+            <span>${d === tdy ? 'Today • Tap anytime to jump back' : 'Tap to jump back to Today'}</span>
+          </div>
+          <button class="step-btn" onclick="shiftDate(1)" aria-label="Next day">›</button>
+        </div>
+      `;
+
+      if (info.type === 'weekend') {
+        html += `<div class="banner holiday"><h3>${esc(info.label)}</h3><p>No regular classes scheduled for Div 2CE1 on weekends. Enjoy your day off!</p></div>`;
+      } else if (info.type === 'holiday' || info.type === 'custom') {
+        html += `<div class="banner holiday">
+          <h3>${esc(info.label)}</h3>
+          <p>Excluded from every subject's attendance percentage automatically.</p>
+          ${isCustomHol ? `<button class="btn btn-sm" style="margin-top:10px;" onclick="toggleCustomHoliday('${d}')">Undo College Holiday</button>` : ''}
+        </div>`;
+      } else {
+        if (info.type === 'exam') {
+          html += `<div class="banner exam"><h3>${esc(info.label)}</h3><p>${state.settings.excludeExams ? 'Regular lectures excluded in your settings (you can toggle this in More).' : 'Showing regular timetable slots for this date.'}</p></div>`;
+        }
+        if (isWeekday && !isPresetHol && !info.off) {
+          html += `<div style="display:flex;gap:8px;margin-bottom:12px;">
+            <button class="btn btn-sm btn-soft" style="flex:1;" onclick="markAllPresent('${d}')">Mark All Present</button>
+            <button class="btn btn-sm" style="flex:1;" onclick="toggleCustomHoliday('${d}')">Mark College Holiday</button>
+          </div>`;
+        }
+        if (!info.off) {
+          const dayLogs = state.logs[d] || {};
+          slots.forEach(s => {
+            const c = COMP_MAP[s.id];
+            const st = calcStats(s.id);
+            const cur = dayLogs[s.id] || '';
+            const pctText = st.pct === null ? '—' : `${st.pct.toFixed(1)}%`;
+            const pctSub = st.pct === null ? 'Not yet' : `${st.present}/${st.held}`;
+            html += `<div class="card">
+              <div class="slot-head">
+                <div style="min-width:0;">
+                  <span class="pill ${badgeClassForComp(c)}">${esc(c.badge)}</span>
+                  <div class="slot-title">${esc(c.name)}</div>
+                  <div class="slot-meta">${esc(s.time)} • Room ${esc(s.room)}<br>${esc(s.faculty)}</div>
+                </div>
+                <div class="pct-chip ${st.status}">
+                  <strong>${pctText}</strong>
+                  <span>${pctSub}</span>
+                </div>
+              </div>
+              <div class="action-row">
+                <button class="act-btn ${cur === 'P' ? 'active-P' : ''}" onclick="setAttendance('${d}','${s.id}','P')">Present</button>
+                <button class="act-btn ${cur === 'A' ? 'active-A' : ''}" onclick="setAttendance('${d}','${s.id}','A')">Absent</button>
+                <button class="act-btn ${cur === 'C' ? 'active-C' : ''}" onclick="setAttendance('${d}','${s.id}','C')">Cancel</button>
+              </div>
+            </div>`;
+          });
+        }
+      }
+
+      html += `<p class="tiny muted" style="text-align:center;margin:8px 0 4px;">Each card percentage reflects <strong>only that exact subject's Theory, Tutorial, or Lab</strong>.</p>`;
+      return html;
+    }
+
+    function renderSubjectCard(c) {
+      const s = calcStats(c.id);
+      const target = state.settings.target;
+      const prior = state.prior[c.id] || { present: 0, total: 0 };
+      const fillW = s.pct === null ? 0 : Math.min(100, s.pct);
+      let statusBadge = `<span class="pill neutral">No classes logged</span>`;
+      if (s.held > 0) {
+        if (s.status === 'safe') statusBadge = `<span class="pill safe">Safe • Skip ${s.safeNow} now</span>`;
+        else if (s.status === 'warn') statusBadge = `<span class="pill warn">Borderline • 0 skips now</span>`;
+        else statusBadge = `<span class="pill bad">Attend next ${s.recover === Infinity ? 'all' : s.recover}</span>`;
+      }
+      const semLine = s.unreachable
+        ? `<span style="color:var(--bad);font-weight:700;">Cannot hit ${target}% even attending remaining ${s.remaining}</span>`
+        : `${s.remaining} left in sem • ~${s.semSafeSkips} total skip${s.semSafeSkips === 1 ? '' : 's'} left`;
+
+      return `<div class="card">
+        <div class="slot-head">
+          <div style="min-width:0;">
+            <span class="pill ${badgeClassForComp(c)}">${esc(c.badge)}</span>
+            <div class="slot-title">${esc(c.name)}</div>
+            <div class="tiny muted">${esc(c.code)} • ${esc(c.perWeek)}</div>
+          </div>
+          <div class="pct-chip ${s.status}">
+            <strong>${s.pct === null ? '—' : `${s.pct.toFixed(1)}%`}</strong>
+            <span>${s.present}/${s.held}</span>
+          </div>
+        </div>
+        <div class="bar-wrap" style="margin-top:20px;">
+          <div class="bar-fill ${s.status}" style="width:${fillW}%"></div>
+          <div class="bar-mark" style="left:${target}%" data-t="${target}%"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;">
+          ${statusBadge}
+          <span class="tiny muted">${semLine}</span>
+        </div>
+        <details class="prior">
+          <summary>+ Adjust past / prior counts</summary>
+          <div class="prior-grid">
+            <div>
+              <label class="fld">Past Present</label>
+              <input type="number" min="0" id="pr_p_${c.id}" value="${prior.present || 0}" />
+            </div>
+            <div>
+              <label class="fld">Past Total</label>
+              <input type="number" min="0" id="pr_t_${c.id}" value="${prior.total || 0}" />
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="savePrior('${c.id}')">Save</button>
+          </div>
+        </details>
+      </div>`;
+    }
+
+    function savePrior(id) {
+      const p = Math.max(0, parseInt(document.getElementById('pr_p_' + id).value || '0', 10));
+      const t = Math.max(p, parseInt(document.getElementById('pr_t_' + id).value || '0', 10));
+      state.prior[id] = { present: p, total: t };
+      saveState(); toast('Updated prior counts'); render();
+    }
+
+    function renderSubjects() {
+      const f = ui.subjFilter;
+      const comps = activeComponents();
+      const theory = comps.filter(c => c.group === 'theory' || c.group === 'optional');
+      const labs = comps.filter(c => c.group === 'lab');
+
+      let html = `
+        <div class="seg">
+          <button class="${f === 'all' ? 'active' : ''}" onclick="ui.subjFilter='all';render();">All (${comps.length})</button>
+          <button class="${f === 'theory' ? 'active' : ''}" onclick="ui.subjFilter='theory';render();">Theory (${theory.length})</button>
+          <button class="${f === 'lab' ? 'active' : ''}" onclick="ui.subjFilter='lab';render();">Labs 1C4 (${labs.length})</button>
+        </div>
+      `;
+      if (f === 'all' || f === 'theory') {
+        html += `<div class="sec-title">Theory & Tutorial <small>Combined A + B + C</small></div>`;
+        html += theory.map(renderSubjectCard).join('');
+      }
+      if (f === 'all' || f === 'lab') {
+        html += `<div class="sec-title">Labs — Batch 1C4 <small>Tracked separately</small></div>`;
+        html += labs.map(renderSubjectCard).join('');
+      }
+      return html;
+    }
+
+    function renderCalendar() {
+      const [yy, mm] = ui.calMonth.split('-').map(Number);
+      const first = new Date(yy, mm - 1, 1, 12, 0, 0);
+      const daysInMonth = new Date(yy, mm, 0).getDate();
+      const lead = first.getDay();
+      const monthName = first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+      const evMap = {};
+      EVENTS.forEach(e => { (evMap[e.date] = evMap[e.date] || []).push(e.title); });
+      const tdy = todayISO();
+
+      let cells = '';
+      for (let i = 0; i < lead; i++) cells += `<div class="cal-cell empty"></div>`;
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${yy}-${pad(mm)}-${pad(day)}`;
+        const info = getDayInfo(iso);
+        const cls = ['cal-cell'];
+        if (info.type === 'weekend') cls.push('weekend');
+        if (info.type === 'holiday' || info.type === 'custom') cls.push('holiday');
+        if (info.type === 'exam') cls.push('exam');
+        if (iso === tdy) cls.push('today');
+        if (iso === ui.calSelected) cls.push('selected');
+        const hasEv = !!evMap[iso];
+        const hasLog = !!state.logs[iso];
+        cells += `<div class="${cls.join(' ')}" onclick="ui.calSelected='${iso}';render();">
+          ${day}
+          <div class="cal-dots">${hasEv ? '<span class="dot ev"></span>' : ''}${hasLog ? '<span class="dot log"></span>' : ''}</div>
+        </div>`;
+      }
+
+      const sel = ui.calSelected;
+      const selInfo = getDayInfo(sel);
+      const selEvs = evMap[sel] || [];
+      const monthEvs = EVENTS.filter(e => e.date.startsWith(ui.calMonth));
+      const dow = parseISO(sel).getDay();
+
+      return `
+        <div class="card">
+          <div class="cal-head">
+            <button class="step-btn" onclick="shiftMonth(-1)">‹</button>
+            <strong>${monthName}</strong>
+            <button class="step-btn" onclick="shiftMonth(1)">›</button>
+          </div>
+          <div class="cal-dow"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+          <div class="cal-grid">${cells}</div>
+          <div class="legend">
+            <span><i class="swatch" style="background:#FDEBF1;border-color:#EDBDCE;"></i>Holiday</span>
+            <span><i class="swatch" style="background:#FFF4DF;border-color:#F0D29C;"></i>Exam / Term End</span>
+            <span><i class="dot ev"></i>Event</span>
+            <span><i class="dot log"></i>Logged</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="slot-head">
+            <div>
+              <div class="slot-title" style="margin-top:0;">${fmtLong(sel)}</div>
+              <div class="tiny muted">${selInfo.label || 'Regular teaching day'}</div>
+            </div>
+            <button class="btn btn-sm btn-primary" onclick="ui.date='${sel}';goTab('home');">Open Day</button>
+          </div>
+          ${selEvs.length ? `<ul style="margin:8px 0 0;padding-left:18px;font-size:0.79rem;line-height:1.5;">${selEvs.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+          ${(dow >= 1 && dow <= 5 && !PRESET_HOLIDAYS[sel]) ? `<button class="btn btn-sm btn-soft" style="margin-top:10px;" onclick="toggleCustomHoliday('${sel}')">${state.customHolidays[sel] ? 'Remove College Holiday' : 'Mark as College Holiday'}</button>` : ''}
+        </div>
+
+        <div class="sec-title">${monthName} Highlights <small>${monthEvs.length}</small></div>
+        <div class="card" style="padding:10px 14px;">
+          ${monthEvs.length ? monthEvs.map(e => `
+            <div class="row-between" style="cursor:pointer;" onclick="ui.calSelected='${e.date}';render();">
+              <span class="sm">${esc(e.title)}</span>
+              <span class="pill neutral" style="flex-shrink:0;">${fmtShort(e.date)}</span>
+            </div>`).join('') : '<div class="tiny muted">No events listed in this month.</div>'}
+        </div>
+      `;
+    }
+
+    /* ======================== ASK (SKIP ADVISOR) ======================== */
+    function resolveQueryDate(q) {
+      const tdy = todayISO();
+      if (/\btoday\b/.test(q)) return [tdy];
+      if (/\bday after\b/.test(q)) return [addDays(tdy, 2)];
+      if (/\btomorrow\b|\btmr\b|\btom\b/.test(q)) return [addDays(tdy, 1)];
+      if (/\bnext week\b|\bwhole week\b|\bfull week\b/.test(q)) {
+        const d = parseISO(tdy);
+        const daysToNextMon = ((8 - d.getDay()) % 7) || 7;
+        const mon = addDays(tdy, daysToNextMon);
+        return [0,1,2,3,4].map(i => addDays(mon, i));
+      }
+      if (/\bthis week\b/.test(q)) {
+        const out = [];
+        for (let i = 0; i < 7; i++) {
+          const dt = addDays(tdy, i);
+          const w = parseISO(dt).getDay();
+          if (w === 6 || w === 0) { if (i > 0) break; else continue; }
+          out.push(dt);
+        }
+        return out.length ? out : [tdy];
+      }
+      const wmap = { sunday:0, sun:0, monday:1, mon:1, tuesday:2, tue:2, wednesday:3, wed:3, thursday:4, thu:4, friday:5, fri:5, saturday:6, sat:6 };
+      for (const [k, idx] of Object.entries(wmap)) {
+        if (new RegExp(`\\b${k}\\b`).test(q)) {
+          const curDow = parseISO(tdy).getDay();
+          let diff = (idx - curDow + 7) % 7;
+          if (diff === 0) diff = 7;
+          return [addDays(tdy, diff)];
+        }
+      }
+      const dm = q.match(/\b(\d{1,2})[\/\-](\d{1,2})\b/);
+      if (dm) {
+        const dd = Number(dm[1]), mm = Number(dm[2]);
+        const yr = mm >= 12 ? 2026 : 2027;
+        return [`${yr}-${pad(mm)}-${pad(dd)}`];
+      }
+      return null;
+    }
+
+    function simulateSkip(compId, extraMisses) {
+      const T = state.settings.target / 100;
+      const st = calcStats(compId);
+      const newHeld = st.held + extraMisses;
+      const newPct = (st.present / newHeld) * 100;
+      const ok = (st.present / newHeld) >= T - 1e-9;
+      let cls = ok ? 'safe' : 'bad';
+      let label = ok ? 'Safe to Skip' : 'Do NOT Skip';
+      if (ok && (newPct - state.settings.target) < 4) { cls = 'warn'; label = 'Borderline'; }
+      const rec = ok ? 0 : (T >= 0.9999 ? Infinity : Math.ceil(((T * newHeld) - st.present) / (1 - T) - 1e-9));
+      const c = COMP_MAP[compId];
+      return `<div class="verdict-row ${cls}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <span class="pill ${badgeClassForComp(c)}">${esc(c.badge)}</span>
+          <span class="pill ${cls}">${label}</span>
+        </div>
+        <div style="font-weight:700;font-size:0.84rem;margin-top:4px;">${esc(c.name)}</div>
+        <div class="tiny" style="margin-top:3px;">
+          Now: <strong>${st.pct === null ? 'No classes' : `${st.pct.toFixed(1)}% (${st.present}/${st.held})`}</strong>
+          → Skip ${extraMisses}: <strong>${newPct.toFixed(1)}% (${st.present}/${newHeld})</strong>
+        </div>
+        <div class="tiny muted" style="margin-top:2px;">
+          ${ok
+            ? `After skipping, ~${Math.max(0, st.semSafeSkips - extraMisses)} total skips left in semester.`
+            : `You would need to attend the next <strong>${rec === Infinity ? 'all' : rec}</strong> ${c.kind === 'lab' ? 'lab(s)' : 'class(es)'} straight to recover to ${state.settings.target}%.`}
+        </div>
+      </div>`;
+    }
+
+    function answerQuestion(raw) {
+      const q = raw.toLowerCase().trim();
+      const target = state.settings.target;
+
+      if (/\blow\b|\bdanger\b|\brisk\b|\bshort\b|\bstatus\b|\bsummary\b|\bwhich\b/.test(q)) {
+        const rows = activeComponents().map(c => ({ c, s: calcStats(c.id) }));
+        const risk = rows.filter(r => r.s.held > 0 && r.s.pct + 1e-9 < target);
+        const safe = rows.filter(r => r.s.held > 0 && r.s.pct + 1e-9 >= target);
+        if (!risk.length && !safe.length) {
+          return 'No classes are logged yet. Mark a few lectures/labs on <strong>Home</strong> (or enter past counts in <strong>Subjects</strong>) so I can analyze each component separately.';
+        }
+        let out = `<strong>Component-by-Component Status (Target ${target}%)</strong>`;
+        if (risk.length) {
+          out += `<div class="tiny" style="margin-top:6px;font-weight:700;color:var(--bad);">Below ${target}% (${risk.length}):</div>`;
+          out += risk.map(r => `<div class="verdict-row bad"><div style="font-weight:700;">${esc(r.c.name)} <span class="pill ${badgeClassForComp(r.c)}">${esc(r.c.badge)}</span></div><div class="tiny">${r.s.pct.toFixed(1)}% (${r.s.present}/${r.s.held}) • Attend next <strong>${r.s.recover === Infinity ? 'all' : r.s.recover}</strong>.</div></div>`).join('');
+        } else {
+          out += `<div class="tiny" style="margin-top:6px;color:var(--safe);font-weight:700;">No tracked Theory, Tutorial, or Lab is below ${target}%.</div>`;
+        }
+        if (safe.length) {
+          out += `<div class="tiny" style="margin-top:8px;font-weight:700;color:var(--safe);">Safe right now (${safe.length}):</div>`;
+          out += safe.map(r => `<div class="tiny" style="padding:3px 0;border-bottom:1px solid #F4E6EB;">• ${esc(r.c.name)} (${esc(r.c.badge)}): <strong>${r.s.pct.toFixed(1)}%</strong> — skip ${r.s.safeNow} now</div>`).join('');
+        }
+        return out;
+      }
+
+      // Check if user mentioned a specific subject
+      const wantLab = /\blab\b|\bpractical\b|\bprac\b/.test(q);
+      const wantTheory = /\btheory\b|\blec\b|\blecture\b/.test(q);
+      const wantTut = /\btutorial\b|\btut\b/.test(q);
+
+      const matched = activeComponents().filter(c => {
+        if (!c.kw.some(k => new RegExp(`\\b${k.replace(/[+]/g, '\\+')}\\b`).test(q))) return false;
+        if (wantLab && !wantTheory && !wantTut) return c.kind === 'lab';
+        if (wantTut && !wantLab && !wantTheory) return c.kind === 'tutorial';
+        if (wantTheory && !wantLab && !wantTut) return c.kind === 'theory';
+        return true;
+      });
+
+      const dates = resolveQueryDate(q);
+
+      if (matched.length && !dates) {
+        return `<strong>Separate Check for Matched Component${matched.length > 1 ? 's' : ''}</strong>` +
+          matched.map(c => simulateSkip(c.id, 1)).join('');
+      }
+
+      const targetDates = dates || [addDays(todayISO(), 1)];
+      const missCount = {};
+      const skippedDays = [];
+      for (const dt of targetDates) {
+        const info = getDayInfo(dt);
+        if (info.off) { skippedDays.push(`${fmtShort(dt)} (${info.label})`); continue; }
+        getSlotsForDate(dt).forEach(s => {
+          if (!matched.length || matched.some(m => m.id === s.id)) {
+            missCount[s.id] = (missCount[s.id] || 0) + 1;
+          }
+        });
+      }
+      const ids = Object.keys(missCount);
+      if (!ids.length) {
+        return `No matching classes scheduled on <strong>${targetDates.map(fmtShort).join(', ')}</strong>${skippedDays.length ? ` (${esc(skippedDays.join(', '))})` : ''}. Enjoy the day off!`;
+      }
+      const header = targetDates.length === 1
+        ? `<strong>If you skip ${fmtLong(targetDates[0])}:</strong>`
+        : `<strong>If you skip ${fmtShort(targetDates[0])} – ${fmtShort(targetDates[targetDates.length - 1])}:</strong>`;
+      return header + (skippedDays.length ? `<div class="tiny muted" style="margin-top:3px;">Already off: ${esc(skippedDays.join(', '))}</div>` : '') +
+        ids.map(id => simulateSkip(id, missCount[id])).join('');
+    }
+
+    function sendAsk(preset) {
+      const inp = document.getElementById('askInput');
+      const text = (preset !== undefined ? preset : (inp ? inp.value : '')).trim();
+      if (!text) return;
+      ui.chat.push({ role: 'user', html: esc(text) });
+      ui.chat.push({ role: 'bot', html: answerQuestion(text) });
+      if (inp) inp.value = '';
+      render();
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    function renderAsk() {
+      const quick = ['Can I skip tomorrow?', 'Can I skip Monday?', 'Can I skip next week?', 'Which subjects are low?', 'Can I skip AI lab?'];
+      return `
+        <div class="chips">${quick.map(q => `<button class="chip" onclick="sendAsk('${q}')">${esc(q)}</button>`).join('')}</div>
+        <div class="chat-box">
+          ${ui.chat.map(m => `<div class="msg ${m.role}">${m.html}</div>`).join('')}
+        </div>
+        <div class="chat-input">
+          <input type="text" id="askInput" placeholder="e.g. Can I skip Engineering Visualization Tuesday?" onkeydown="if(event.key==='Enter')sendAsk()" />
+          <button class="btn btn-primary" onclick="sendAsk()">Ask</button>
+        </div>
+      `;
+    }
+
+    /* ======================== MORE / SECURITY / CLOUD / ICONS ======================== */
+    function renderMore() {
+      const s = state.settings;
+      const fbCfgRaw = localStorage.getItem(FB_CONFIG_KEY) || '';
+      const rules = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /attendance_users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}`;
+      return `
+        <div class="sec-title" style="margin-top:2px;">Install on Home Screen & Icons</div>
+        <div class="card">
+          <p class="tiny muted" style="margin:0 0 10px;line-height:1.45;">
+            After deploying on Vercel, open your link in <strong>Chrome (Android) → ⋮ → Install app</strong> (or <strong>Safari (iPhone) → Share → Add to Home Screen</strong>). If Android asks for PNG icons to show "Install app", download both below and add them to GitHub:
+          </p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-soft" onclick="downloadPngIcon(192)">Download icon-192.png</button>
+            <button class="btn btn-sm btn-soft" onclick="downloadPngIcon(512)">Download icon-512.png</button>
+          </div>
+        </div>
+
+        <div class="sec-title">Preferences</div>
+        <div class="card">
+          <div class="row-between">
+            <div><div class="sm" style="font-weight:700;">Attendance Target</div><div class="tiny muted">Default MBIT requirement is 75%</div></div>
+            <strong style="color:var(--rose-deep);">${s.target}%</strong>
+          </div>
+          <input type="range" min="60" max="90" step="1" value="${s.target}" style="width:100%;accent-color:var(--rose);margin-bottom:8px;" oninput="state.settings.target=Number(this.value);saveState();render();" />
+          <div class="row-between">
+            <div><div class="sm" style="font-weight:700;">LAVC Tutorial Group</div><div class="tiny muted">T1: Mr. Jeet Panchal (B110) • T2: Dr. Shreekant Pathak (B113)</div></div>
+            <select style="width:auto;" onchange="state.settings.tutGroup=this.value;saveState();render();">
+              <option value="T1" ${s.tutGroup === 'T1' ? 'selected' : ''}>T1</option>
+              <option value="T2" ${s.tutGroup === 'T2' ? 'selected' : ''}>T2</option>
+            </select>
+          </div>
+          <div class="row-between">
+            <div><div class="sm" style="font-weight:700;">Count Start Date</div><div class="tiny muted">Timetable says effective 01/01/2027</div></div>
+            <select style="width:auto;" onchange="state.settings.startDate=this.value;saveState();render();">
+              <option value="2027-01-01" ${s.startDate === '2027-01-01' ? 'selected' : ''}>01 Jan 2027</option>
+              <option value="2026-12-28" ${s.startDate === '2026-12-28' ? 'selected' : ''}>28 Dec 2026</option>
+            </select>
+          </div>
+          <div class="row-between">
+            <div><div class="sm" style="font-weight:700;">Exclude Exam Weeks</div><div class="tiny muted">Internal Exams (Feb 15–20) & Prac Exams (Apr 26–30)</div></div>
+            <button class="switch ${s.excludeExams ? 'on' : ''}" onclick="state.settings.excludeExams=!state.settings.excludeExams;saveState();render();"></button>
+          </div>
+          <div class="row-between">
+            <div><div class="sm" style="font-weight:700;">Track Optional Library Hour</div><div class="tiny muted">Thursday 1:25–2:15 PM</div></div>
+            <button class="switch ${s.includeLibrary ? 'on' : ''}" onclick="state.settings.includeLibrary=!state.settings.includeLibrary;saveState();render();"></button>
+          </div>
+        </div>
+
+        <div class="sec-title">Privacy & 4-Digit PIN Lock</div>
+        <div class="card">
+          <p class="tiny muted" style="margin:0 0 10px;line-height:1.4;">Local PIN prevents casual snooping on your phone. For real account-level security and cross-device permanence, enable Firebase Cloud Sync below and keep regular JSON backups.</p>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="password" inputmode="numeric" maxlength="4" id="newPinInput" placeholder="4-digit PIN" style="max-width:130px;" />
+            <button class="btn btn-sm btn-primary" onclick="setPin()">${s.pinHash ? 'Change PIN' : 'Enable PIN'}</button>
+            ${s.pinHash ? `<button class="btn btn-sm btn-danger" onclick="removePin()">Remove</button>` : ''}
+          </div>
+        </div>
+
+        <div class="sec-title">Cloud Sync (Firebase • Permanent Backup)</div>
+        <div class="card">
+          <p class="tiny muted" style="margin:0 0 8px;line-height:1.4;">
+            Status: <strong>${esc(ui.fbStatus)}</strong>${ui.fbUser ? ` (${esc(ui.fbUser.email)})` : ''}${ui.fbError ? `<br><span style="color:var(--bad);">${esc(ui.fbError)}</span>` : ''}
+          </p>
+          <label class="fld">Paste Firebase Web Config JSON</label>
+          <textarea id="fbConfigBox" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'>${esc(fbCfgRaw)}</textarea>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button class="btn btn-sm btn-soft" onclick="saveFbConfig()">Save Config</button>
+            ${ui.fbUser ? `<button class="btn btn-sm btn-primary" onclick="fbPullAndMerge()">Sync Now</button><button class="btn btn-sm btn-danger" onclick="fbSignOut()">Sign Out</button>` : ''}
+          </div>
+          ${fbCfgRaw && !ui.fbUser ? `
+            <div style="margin-top:12px;border-top:1px dashed var(--border);padding-top:10px;">
+              <label class="fld">Email & Password</label>
+              <input type="email" id="fbEmail" placeholder="you@example.com" style="margin-bottom:6px;" />
+              <input type="password" id="fbPass" placeholder="Password (min 6 chars)" style="margin-bottom:8px;" />
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-sm btn-primary" onclick="fbAuth('signin')">Sign In</button>
+                <button class="btn btn-sm btn-soft" onclick="fbAuth('signup')">Create Account</button>
+              </div>
+            </div>` : ''}
+          <details style="margin-top:10px;">
+            <summary class="tiny" style="font-weight:700;color:var(--rose-deep);cursor:pointer;">View Firestore Security Rules</summary>
+            <pre class="codebox">${esc(rules)}</pre>
+            <p class="tiny muted" style="margin:0;">Also add your <code>*.vercel.app</code> domain under Firebase Console → Authentication → Settings → Authorized domains.</p>
+          </details>
+        </div>
+
+        <div class="sec-title">Backups & Data</div>
+        <div class="card">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button class="btn btn-sm btn-primary" onclick="exportJSON()">Export JSON Backup</button>
+            <label class="btn btn-sm btn-soft" style="cursor:pointer;">Import JSON<input type="file" accept=".json" hidden onchange="importJSON(event)" /></label>
+            <button class="btn btn-sm" onclick="exportCSV()">Export CSV</button>
+            <button class="btn btn-sm btn-danger" onclick="wipeData()">Reset Logs</button>
+          </div>
+        </div>
+
+        <div class="sec-title">Weekly Timetable (Div 2CE1 • Batch 1C4)</div>
+        <div class="card">
+          ${[1,2,3,4,5].map(w => `
+            <div style="margin-bottom:10px;">
+              <div class="tiny" style="font-weight:700;color:var(--rose-deep);">${['','Monday','Tuesday','Wednesday','Thursday','Friday'][w]}</div>
+              ${getSlotsForDate(['','2027-01-04','2027-01-05','2027-01-06','2027-01-07','2027-01-08'][w]).map(sl => {
+                const c = COMP_MAP[sl.id];
+                return `<div class="tiny" style="padding:3px 0;border-bottom:1px solid #F6E9EE;"><strong>${esc(sl.time)}</strong> — ${esc(c.name)} (${esc(c.badge)}) • ${esc(sl.room)}</div>`;
+              }).join('')}
+            </div>`).join('')}
+        </div>
+
+        <div class="sec-title">Faculty Directory</div>
+        <div class="card" style="overflow-x:auto;">
+          <table class="mini">
+            <thead><tr><th>Code</th><th>Faculty</th><th>Component</th></tr></thead>
+            <tbody>${FACULTY_DIR.map(([k,n,s]) => `<tr><td><strong>${esc(k)}</strong></td><td>${esc(n)}</td><td>${esc(s)}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    /* ======================== PIN LOCK ======================== */
+    let pinEntry = '';
+    function renderKeypad() {
+      const dots = document.getElementById('pinDots');
+      dots.innerHTML = [0,1,2,3].map(i => `<span class="pin-dot ${i < pinEntry.length ? 'filled' : ''}"></span>`).join('');
+      const kp = document.getElementById('keypad');
+      if (!kp.children.length) {
+        ['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(k => {
+          const b = document.createElement('button');
+          b.className = 'key'; b.textContent = k;
+          if (!k) b.style.visibility = 'hidden';
+          b.onclick = () => onPinKey(k);
+          kp.appendChild(b);
+        });
+      }
+    }
+    async function onPinKey(k) {
+      document.getElementById('pinError').textContent = '';
+      if (k === '⌫') pinEntry = pinEntry.slice(0, -1);
+      else if (pinEntry.length < 4 && /^\d$/.test(k)) pinEntry += k;
+      renderKeypad();
+      if (pinEntry.length === 4) {
+        const h = await sha256(pinEntry);
+        if (h === state.settings.pinHash) {
+          pinEntry = '';
+          document.getElementById('pinOverlay').classList.add('hidden');
+        } else {
+          pinEntry = '';
+          document.getElementById('pinError').textContent = 'Incorrect PIN. Try again.';
+          renderKeypad();
+        }
+      }
+    }
+    async function setPin() {
+      const v = (document.getElementById('newPinInput').value || '').trim();
+      if (!/^\d{4}$/.test(v)) return toast('Enter exactly 4 digits');
+      state.settings.pinHash = await sha256(v);
+      saveState(); toast('4-digit PIN enabled'); render();
+    }
+    function removePin() {
+      if (!confirm('Remove the 4-digit PIN lock?')) return;
+      state.settings.pinHash = ''; saveState(); toast('PIN removed'); render();
+    }
+
+    /* ======================== BACKUPS & ICON PNG GENERATOR ======================== */
+    function downloadBlob(content, name, mime) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+      a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    }
+    function exportJSON() {
+      downloadBlob(JSON.stringify(state, null, 2), `attendance-diary-backup-${todayISO()}.json`, 'application/json');
+      toast('JSON backup downloaded');
+    }
+    function importJSON(ev) {
+      const f = ev.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const p = JSON.parse(r.result);
+          if (!p || typeof p !== 'object' || !p.logs) throw new Error('Invalid');
+          state = { ...defaultState(), ...p, settings: { ...defaultState().settings, ...(p.settings || {}) } };
+          saveState(); toast('Backup restored!'); render();
+        } catch { toast('Invalid backup file'); }
+      };
+      r.readAsText(f);
+    }
+    function exportCSV() {
+      const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = [['Subject Name','Type','Code','Present','Absent','Total','Current %','Safe Skips Now','Recover Needed']];
+      activeComponents().forEach(c => {
+        const s = calcStats(c.id);
+        rows.push([c.name, c.badge, c.code, s.present, s.absent, s.held, s.pct === null ? '' : s.pct.toFixed(1), s.safeNow, s.recover === Infinity ? 'All' : s.recover]);
+      });
+      downloadBlob(rows.map(r => r.map(q).join(',')).join('\n'), `attendance-2ce1-1c4-${todayISO()}.csv`, 'text/csv');
+      toast('CSV exported');
+    }
+    function wipeData() {
+      if (!confirm('Clear all attendance logs and prior counts? Export a backup first if unsure.')) return;
+      state.logs = {}; state.customHolidays = {}; state.prior = {};
+      saveState(); toast('Attendance logs cleared'); render();
+    }
+    function downloadPngIcon(size) {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = size; c.height = size;
+        c.getContext('2d').drawImage(img, 0, 0, size, size);
+        c.toBlob(b => {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(b); a.download = `icon-${size}.png`; a.click();
+          toast(`Downloaded icon-${size}.png`);
+        }, 'image/png');
+      };
+      img.src = './icon.svg';
+    }
+
+    /* ======================== FIREBASE CLOUD SYNC (OPTIONAL) ======================== */
+    let fb = null, pushTimer = null;
+    function setSyncBadge(cls, text) {
+      const b = document.getElementById('syncBadge');
+      b.className = 'sync-dot ' + cls;
+      b.textContent = text;
+      ui.fbStatus = text;
+    }
+    function saveFbConfig() {
+      const raw = document.getElementById('fbConfigBox').value.trim();
+      if (!raw) { localStorage.removeItem(FB_CONFIG_KEY); toast('Cleared Firebase config'); render(); return; }
+      try {
+        const obj = JSON.parse(raw);
+        if (!obj.apiKey || !obj.projectId) throw new Error();
+        localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(obj));
+        toast('Config saved — sign in below');
+        initFirebase(); render();
+      } catch { toast('Paste valid JSON with apiKey & projectId'); }
+    }
+    async function initFirebase() {
+      const raw = localStorage.getItem(FB_CONFIG_KEY);
+      if (!raw) return;
+      try {
+        const cfg = JSON.parse(raw);
+        const V = '10.12.2';
+        const appMod = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+        const authMod = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`);
+        const fsMod = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+        const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(cfg);
+        const auth = authMod.getAuth(app);
+        const db = fsMod.getFirestore(app);
+        fb = { auth, db, authMod, fsMod };
+        authMod.onAuthStateChanged(auth, async user => {
+          ui.fbUser = user || null;
+          if (user) {
+            setSyncBadge('online', 'Synced');
+            await fbPullAndMerge();
+          } else {
+            setSyncBadge('', 'Signed out');
+          }
+          if (ui.tab === 'more') render();
+        });
+      } catch (e) {
+        ui.fbError = 'Could not load Firebase SDK (check internet or config).';
+        setSyncBadge('error', 'Sync err');
+      }
+    }
+    async function fbAuth(mode) {
+      if (!fb) await initFirebase();
+      if (!fb) return toast('Save a valid Firebase config first');
+      const email = (document.getElementById('fbEmail').value || '').trim();
+      const pass = document.getElementById('fbPass').value || '';
+      ui.fbError = '';
+      try {
+        if (mode === 'signup') await fb.authMod.createUserWithEmailAndPassword(fb.auth, email, pass);
+        else await fb.authMod.signInWithEmailAndPassword(fb.auth, email, pass);
+        toast('Cloud sync connected!');
+      } catch (e) {
+        ui.fbError = e.message || 'Auth failed'; render();
+      }
+    }
+    async function fbSignOut() {
+      if (fb) await fb.authMod.signOut(fb.auth);
+      toast('Signed out'); render();
+    }
+    async function fbPullAndMerge() {
+      if (!fb || !ui.fbUser) return;
+      try {
+        const ref = fb.fsMod.doc(fb.db, 'attendance_users', ui.fbUser.uid);
+        const snap = await fb.fsMod.getDoc(ref);
+        if (snap.exists()) {
+          const remote = snap.data();
+          if ((remote.updatedAt || 0) > (state.updatedAt || 0)) {
+            state = { ...defaultState(), ...remote, settings: { ...defaultState().settings, ...(remote.settings || {}) } };
+            saveState(false);
+            toast('Updated from cloud');
+          } else {
+            await fb.fsMod.setDoc(ref, state);
+          }
+        } else {
+          await fb.fsMod.setDoc(ref, state);
+        }
+        setSyncBadge('online', 'Synced'); render();
+      } catch (e) {
+        ui.fbError = e.message || 'Sync error'; setSyncBadge('error', 'Sync err');
+      }
+    }
+    function scheduleCloudPush() {
+      if (!fb || !ui.fbUser) return;
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(async () => {
+        try {
+          const ref = fb.fsMod.doc(fb.db, 'attendance_users', ui.fbUser.uid);
+          await fb.fsMod.setDoc(ref, state);
+          setSyncBadge('online', 'Synced');
+        } catch { setSyncBadge('error', 'Offline'); }
+      }, 600);
+    }
+
+    /* ======================== NAV & BOOT ======================== */
+    function goTab(tab) {
+      ui.tab = tab;
+      document.querySelectorAll('#bottomNav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      render();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    function shiftDate(delta) { ui.date = addDays(ui.date, delta); render(); }
+    function shiftMonth(delta) {
+      const [y, m] = ui.calMonth.split('-').map(Number);
+      const d = new Date(y, m - 1 + delta, 1, 12, 0, 0);
+      ui.calMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+      render();
+    }
+    function render() {
+      const v = document.getElementById('view');
+      if (ui.tab === 'home') v.innerHTML = renderHome();
+      else if (ui.tab === 'subjects') v.innerHTML = renderSubjects();
+      else if (ui.tab === 'calendar') v.innerHTML = renderCalendar();
+      else if (ui.tab === 'ask') v.innerHTML = renderAsk();
+      else v.innerHTML = renderMore();
+    }
+
+    document.querySelectorAll('#bottomNav button').forEach(b => b.onclick = () => goTab(b.dataset.tab));
+
+    if (state.settings.pinHash) {
+      document.getElementById('pinOverlay').classList.remove('hidden');
+      renderKeypad();
+    }
+    render();
+    initFirebase();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
+u
